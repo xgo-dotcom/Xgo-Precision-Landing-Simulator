@@ -1,0 +1,58 @@
+# Xgo Precision Landing Simulator
+
+**Version:** v1000.0  
+**Suggested price:** US$19  
+**Status:** Live: https://mrj101-dotcom.github.io/Xgo-Precision-Landing-Simulator/
+
+A phone-first, dark-terminal, offline simulation of vision/lidar-style hazard detection for precision landing. Generate an 8 × 8 terrain grid with hazards, run a simulated lidar sweep, pick a landing target, step through descent while watching fuel and altitude, read a safe / caution / unsafe verdict, reset, and export the run as JSON.
+
+## Honest limits
+
+- Simulation / educational only.
+- Not flight software, not autopilot, and not navigation.
+- No real lidar, vision, cameras, GPS, radar, sensors, spacecraft, or landing capability.
+- Invented terrain and simplified scoring; verdicts are teaching examples, not flight decisions.
+- Never use this for real flight, drones, rockets, or safety decisions.
+- Offline / local only: no network, accounts, tracking, uploads, or external scripts. Export stays on the device.
+
+## Features
+
+- Animated stylised hero (lander descending to a cratered surface, thruster and hazard-grid glow) with 3D pop-out rail buttons; hero and hazard grid support pinch, wheel, +/− button zoom, drag pan and reset. Reduced-motion shows a static hero.
+- Left scrolling icon rail with Overview, Grid, Descent, Telemetry, Export, Limits, and Help sections.
+- Seeded terrain generation (same seed = same grid) with hazard-density control.
+- Hazard types: clear, rock, slope, crater, and dust, each with elevation, slope, and risk score.
+- Landing target picker: tap any cell, or pick the safest target automatically.
+- Simulated lidar sweep that scans all 64 cells.
+- Descent simulation: step, auto-run, hover/hold, abort to safe altitude, refuel (sim only), and reset.
+- Fuel and altitude bars, telemetry stats, and an event log.
+- Safe / caution / unsafe verdict combining target risk, fuel, and descent rate.
+- Export JSON locally: build, copy, download, or clear.
+
+## Run locally
+
+Open `index.html` in a browser. No build step, server, or internet connection is needed.
+
+## Test
+
+```sh
+node test.js
+```
+
+The test suite checks file structure, offline rules, controls, honest-limits wording, and the simulation logic.
+
+## Files
+
+Exactly 8 files: `index.html`, `README.md`, `LICENSE`, `CODEOWNERS`, `CONTRIBUTING.md`, `BRANCH-PROTECTION.md`, `CODE_OF_CONDUCT.md`, `test.js`.
+
+## Licence
+
+Copyright © Joel Garland / Xgo. All Rights Reserved. See `LICENSE`.
+
+## Contributing
+
+Ask first, pull-request only, and moelzy merges. See `CONTRIBUTING.md`.
+
+
+## Style + picture guide
+- Big transparent 3D realistic icon (`icon.webp`, AI-generated illustration) behind the title writing, spacey 3D icon buttons, smaller clearer font.
+- Labelled SVG picture diagram in Guide/Help: Scan terrain → Pick target → Step descent → Touch down.

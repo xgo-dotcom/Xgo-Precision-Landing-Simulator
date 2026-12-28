@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xgo Precision Landing Simulator v1000.0</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:#050807;color:#d7ffe2;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+body{min-height:100vh}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.rail{position:fixed;left:0;top:0;bottom:0;width:58px;background:#08110c;border-right:1px solid #1e3a28;display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px 6px;overflow-y:auto;overflow-x:hidden;z-index:10;scrollbar-width:thin}
+.rail button{width:44px;height:44px;flex:0 0 44px;border:1px solid #245236;background:#0b1a11;color:#baffc9;border-radius:10px;font-size:20px;line-height:1;display:grid;place-items:center}
+.rail button.active{background:#14532d;color:#fff;border-color:#4ade80}
+.rail .ver{writing-mode:vertical-rl;font-size:10px;color:#7fb98d;letter-spacing:.12em;margin-top:4px}
+main{margin-left:58px;padding:16px 14px 36px;max-width:980px}
+header,.card{background:#0a140e;border:1px solid #1e3a28;border-radius:14px;padding:16px;margin:0 0 14px}
+h1{font-size:26px;line-height:1.15;margin:0 0 8px;color:#fff}
+h2{font-size:18px;margin:0 0 10px;color:#fff}
+h3{font-size:15px;margin:14px 0 8px;color:#baffc9}
+p,li{line-height:1.55;font-size:14px}
+.muted{color:#9fc7aa}.small{font-size:12px}.price{color:#fde68a;font-weight:700}
+.badge{display:inline-block;border:1px solid #2f6b43;border-radius:999px;padding:3px 9px;margin:2px 4px 2px 0;font-size:12px;color:#baffc9}
+.warn{border:1px solid #854d0e;background:#1c1406;color:#fde68a;border-radius:10px;padding:11px 12px}
+.gridwrap{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:760px){.gridwrap{grid-template-columns:1fr 1fr}main{padding:22px}}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:620px){.stats{grid-template-columns:repeat(4,1fr)}}
+.stat{background:#07100a;border:1px solid #1e3a28;border-radius:10px;padding:11px;min-height:76px}
+.stat b{display:block;font-size:21px;color:#fff;margin-top:4px;word-break:break-word}
+.stat span{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#8fbc9b}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.controls button,.wide{width:100%;min-height:46px;border-radius:10px;border:1px solid #2f6b43;background:#102418;color:#eaffef;padding:10px}
+.controls button.primary,.wide.primary{background:#166534;color:#fff;border-color:#4ade80;font-weight:700}
+.controls button:active,.wide:active{transform:translateY(1px)}
+label{display:block;font-size:13px;margin:12px 0 6px;color:#baffc9}
+input[type=range]{width:100%;accent-color:#22c55e}
+select,input[type=number]{width:100%;min-height:44px;background:#07100a;color:#eaffef;border:1px solid #2f6b43;border-radius:9px;padding:9px}
+.terrain{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.cell{aspect-ratio:1;border-radius:8px;border:1px solid #234d31;background:#0b1f13;color:#d7ffe2;padding:2px;font-size:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0}
+.cell .icon{font-size:17px;line-height:1}
+.cell.clear{background:#0b2415}.cell.rock{background:#2a1a08;border-color:#92400e}.cell.slope{background:#2a2408;border-color:#a16207}.cell.crater{background:#260f1c;border-color:#9d174d}.cell.dust{background:#17202a;border-color:#0369a1}
+.cell.target{outline:3px solid #fff;outline-offset:1px}
+.cell.scan{box-shadow:inset 0 0 0 2px #4ade80}
+.legend{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.legend span{border:1px solid #234d31;border-radius:999px;padding:4px 8px;font-size:12px}
+.verdict{font-size:22px;font-weight:800;padding:14px;border-radius:12px;text-align:center;border:1px solid #2f6b43;background:#07100a}
+.verdict.safe{color:#4ade80}.verdict.unsafe{color:#f87171;border-color:#991b1b}.verdict.caution{color:#facc15;border-color:#a16207}
+.bar{height:14px;background:#07100a;border:1px solid #234d31;border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;background:#22c55e;width:100%;transition:width .25s}
+.bar.fuel i{background:#f59e0b}
+.log{background:#030605;border:1px solid #1e3a28;border-radius:10px;padding:12px;min-height:150px;max-height:280px;overflow:auto;white-space:pre-wrap;font-size:13px;line-height:1.55}
+textarea{width:100%;min-height:190px;background:#030605;color:#d7ffe2;border:1px solid #234d31;border-radius:10px;padding:11px;resize:vertical}
+section{display:none}section.active{display:block}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kv{display:grid;grid-template-columns:1fr auto;gap:8px 14px;font-size:14px}
+.kv dt{color:#9fc7aa}.kv dd{margin:0;text-align:right;color:#fff}
+footer{color:#7fb98d;font-size:12px;line-height:1.6;padding:4px 2px}
+:focus-visible{outline:3px solid #4ade80;outline-offset:2px}
+
+/* Xgo 3D pop rail + hero + zoom (v1000.0) */
+.rail{perspective:700px}
+.rail button{min-width:52px;min-height:52px;transform-style:preserve-3d;background:linear-gradient(145deg,#1d4d2e,#0a1f12 62%,#06130b);box-shadow:0 6px 0 #04120a,0 12px 18px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.28),inset 0 -8px 14px rgba(0,0,0,.45);animation:xgoPop .55s cubic-bezier(.2,1.6,.4,1) both;transition:transform .22s ease,box-shadow .22s ease,background .22s ease;will-change:transform}
+.rail button:nth-child(1){animation-delay:.02s}.rail button:nth-child(2){animation-delay:.07s}.rail button:nth-child(3){animation-delay:.12s}.rail button:nth-child(4){animation-delay:.17s}.rail button:nth-child(5){animation-delay:.22s}.rail button:nth-child(6){animation-delay:.27s}.rail button:nth-child(7){animation-delay:.32s}.rail button:nth-child(8){animation-delay:.37s}.rail button:nth-child(9){animation-delay:.42s}
+@keyframes xgoPop{from{opacity:0;transform:translateZ(-46px) translateY(12px) rotateX(20deg) scale(.8)}to{opacity:1;transform:translateZ(0) translateY(0) rotateX(0) scale(1)}}
+@media(hover:hover) and (pointer:fine){.rail button:hover,.rail button:focus-visible{transform:translateZ(20px) translateY(-3px) rotateX(7deg) rotateY(-7deg);box-shadow:0 10px 0 #04120a,0 20px 28px rgba(0,0,0,.6),0 0 18px rgba(74,222,128,.45),inset 0 1px 0 rgba(255,255,255,.35)}}
+.rail button.active{transform:translateZ(15px) translateY(-2px);background:linear-gradient(145deg,#22c55e,#14532d 65%,#0b2e1a);color:#fff;box-shadow:0 8px 0 #04120a,0 16px 24px rgba(0,0,0,.6),0 0 20px rgba(74,222,128,.55),inset 0 1px 0 rgba(255,255,255,.4)}
+.rail button:active{transform:translateZ(2px) translateY(3px) scale(.96);box-shadow:0 2px 0 #04120a,0 6px 10px rgba(0,0,0,.5),inset 0 2px 8px rgba(0,0,0,.5)}
+.hero3d{margin:12px 0;padding:10px;background:linear-gradient(160deg,#0b1a24,#071009);border:1px solid #245236;border-radius:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 14px 28px rgba(0,0,0,.45)}
+.hero3d figcaption{font-size:12px;color:#9fc7aa;line-height:1.5;margin-top:8px}
+.zoombar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px}
+.zoombar button{min-width:48px;min-height:48px;border-radius:10px;border:1px solid #2f6b43;background:linear-gradient(145deg,#17452a,#0a1f12);color:#eaffef;font-size:18px;font-weight:700;box-shadow:0 4px 0 #04120a,0 8px 14px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.25)}
+.zoombar button:active{transform:translateY(2px);box-shadow:0 1px 0 #04120a}
+.zoombar .zoomreset{font-size:13px;padding:0 14px}
+.zoomlabel{min-width:52px;text-align:center;font-size:13px;color:#baffc9}
+.zoomhint{font-size:11px;color:#8fbc9b}
+.zoomview{position:relative;overflow:hidden;border-radius:12px;touch-action:none;cursor:grab;background:#020617}
+.zoomview:focus-visible{outline:3px solid #4ade80;outline-offset:2px}
+.zoomview.dragging{cursor:grabbing}
+.zoominner{transform-origin:center center;transition:transform .3s cubic-bezier(.2,.8,.25,1);will-change:transform}
+.zoomview.zooming .zoominner{transition:none}
+.herozoom{height:224px;border:1px solid #1e3a28}
+.herozoom .zoominner{height:224px}
+#heroCanvas{display:block;width:100%;height:100%;pointer-events:none}
+.mapzoom{border:1px solid #1e3a28;padding:6px;background:rgba(3,8,6,.65)}
+@media(min-width:760px){.herozoom,.herozoom .zoominner{height:264px}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rail button,.rail button.active,.rail button:hover{transform:none}.zoominner{transition:none}}
+.rail{width:66px}main{margin-left:66px}
+
+/* Xgo SpaceX-Watch style pass: 3D watermark + spacey buttons + smaller clearer font */
+body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif!important;font-size:15.5px!important;font-weight:500;line-height:1.55!important;letter-spacing:.015em;color:#f8fbff}
+@media(max-width:640px){body{font-size:15px!important}}
+header,header.top,.hero{position:relative;overflow:hidden;isolation:isolate}
+.xgo-watermark{position:absolute;left:50%;top:50%;width:clamp(250px,68vw,390px);height:auto;aspect-ratio:1;object-fit:cover;border-radius:50%;opacity:.30;transform:translate(-50%,-50%) perspective(700px) rotateX(12deg) rotateY(-14deg);filter:drop-shadow(0 24px 34px rgba(0,0,0,.65)) drop-shadow(0 0 26px rgba(34,211,238,.55));-webkit-mask-image:radial-gradient(circle,#000 55%,transparent 72%);mask-image:radial-gradient(circle,#000 55%,transparent 72%);pointer-events:none;z-index:0;animation:xgoFloat 8s ease-in-out infinite}
+@media(max-width:640px){.xgo-watermark{width:min(330px,86vw);opacity:.27}}
+@keyframes xgoFloat{0%,100%{transform:translate(-50%,-52%) perspective(700px) rotateX(12deg) rotateY(-14deg)}50%{transform:translate(-50%,-47%) perspective(700px) rotateX(8deg) rotateY(-6deg) scale(1.03)}}
+header>*{position:relative;z-index:2}
+h1{text-shadow:0 3px 14px rgba(0,0,0,.9),0 0 22px rgba(34,211,238,.35)}
+nav.rail,.rail{perspective:520px}
+nav.rail button,.rail button{position:relative;overflow:visible;color:#eaf6ff!important;font-size:11.5px!important;font-weight:700;text-shadow:0 1px 3px rgba(0,0,10,.9);background:radial-gradient(1.5px 1.5px at 18% 22%,#fff 50%,transparent 51%),radial-gradient(1px 1px at 78% 30%,#bae6fd 50%,transparent 51%),radial-gradient(1.2px 1.2px at 62% 78%,#f0abfc 50%,transparent 51%),linear-gradient(145deg,rgba(168,85,247,.42),rgba(34,211,238,.28) 45%,rgba(3,12,24,.96))!important;border:1px solid rgba(103,232,249,.65)!important;border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(2,8,16,.85),0 4px 0 rgba(2,10,18,.95),0 9px 16px rgba(0,0,0,.5);transform-style:preserve-3d;transition:transform .22s cubic-bezier(.2,1.65,.35,1),box-shadow .22s;animation:railPopIn .48s cubic-bezier(.2,1.65,.35,1) backwards}
+@keyframes railPopIn{from{opacity:0;transform:translateY(12px) rotateX(-50deg) scale(.8)}60%{opacity:1;transform:translateY(-4px) rotateX(8deg) scale(1.07)}to{opacity:1;transform:none}}
+nav.rail button:hover,.rail button:hover,nav.rail button:focus-visible,.rail button:focus-visible{transform:translateY(-3px) rotateX(7deg) rotateY(-7deg) scale(1.06);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 6px 0 rgba(2,10,18,.95),0 14px 22px rgba(0,0,0,.55),0 0 22px rgba(168,85,247,.65)}
+nav.rail button.on,.rail button.on,nav.rail button.active,.rail button.active{color:#fff!important;border-color:#fbbf24!important;transform:translateY(-2px) scale(1.04);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 5px 0 rgba(2,10,18,.95),0 12px 20px rgba(0,0,0,.55),0 0 18px rgba(251,191,36,.55)}
+.xgo-diagram{background:rgba(3,12,24,.72);border:1px solid rgba(103,232,249,.4);border-radius:16px;padding:14px;margin:14px 0}
+.xgo-diagram svg{width:100%;height:auto;display:block}
+.xgo-diagram figcaption{font-size:13px;opacity:.9;margin-top:8px}
+@media(prefers-reduced-motion:reduce){.xgo-watermark,nav.rail button,.rail button{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav class="rail" aria-label="Sections">
+<button type="button" data-nav="overview" class="active" title="Overview" aria-label="Overview">◎</button>
+<button type="button" data-nav="grid" title="Hazard grid" aria-label="Hazard grid">▦</button>
+<button type="button" data-nav="descent" title="Descent" aria-label="Descent">↓</button>
+<button type="button" data-nav="telemetry" title="Telemetry" aria-label="Telemetry">≋</button>
+<button type="button" data-nav="export" title="Export" aria-label="Export">{ }</button>
+<button type="button" data-nav="limits" title="Honest limits" aria-label="Honest limits">!</button>
+<button type="button" data-nav="help" title="Help" aria-label="Help">?</button>
+<div class="ver">v1000.0</div>
+</nav>
+
+<main>
+<header><img class="xgo-watermark" src="data:image/webp;base64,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" alt="" aria-hidden="true" title="AI-generated illustration">
+<h1>Xgo Precision Landing Simulator</h1>
+<p class="muted">Vision / lidar hazard-grid simulation for learning how a landing system might scan terrain, pick a target, and step through descent — entirely offline in your browser.</p>
+<div>
+<span class="badge">v1000.0</span><span class="badge">Offline / local only</span><span class="badge">No network</span><span class="badge price">US$19 suggested</span>
+</div>
+<figure class="hero3d"><div class="zoombar" role="group" aria-label="Hero visual zoom controls"><button type="button" id="heroZoomOut" aria-label="Zoom out Hero visual">−</button><span class="zoomlabel" id="heroZoomLabel">100%</span><button type="button" id="heroZoomIn" aria-label="Zoom in Hero visual">+</button><button type="button" class="zoomreset" id="heroZoomReset">Reset</button><span class="zoomhint">Pinch, scroll, or +/− to zoom · drag to pan when zoomed</span></div><div class="zoomview herozoom" id="heroZoomView" tabindex="0" data-zoom-label="Animated lander hero. Pinch, scroll or use plus and minus buttons to zoom, drag to pan, Reset to fit."><div class="zoominner" id="heroZoomInner"><canvas id="heroCanvas" role="img" aria-label="Stylised simulation animation: a lander with a glowing thruster descending toward a cratered Moon and Mars-like surface with a glowing hazard grid"></canvas></div></div><figcaption>Stylised simulation — animated lander descending to a cratered surface, thruster firing, hazard grid glowing. Not real telemetry or flight imagery.</figcaption></figure>
+<p class="warn"><strong>Honest limits:</strong> Simulation / educational only. Not flight software. No real lidar, vision, navigation, sensors, spacecraft, or landing capability. Never use this for real flight, drones, or safety decisions.</p>
+<div class="stats" aria-label="Mission summary">
+<div class="stat"><span>Altitude</span><b id="statAltitude">1000 m</b></div>
+<div class="stat"><span>Fuel</span><b id="statFuel">100%</b></div>
+<div class="stat"><span>Target</span><b id="statTarget">—</b></div>
+<div class="stat"><span>Verdict</span><b id="statVerdict">—</b></div>
+</div>
+</header>
+
+<section id="section-overview" class="active">
+<div class="card">
+<h2>◎ Overview</h2>
+<p>Generate a simulated terrain grid, run a pretend lidar sweep, tap a cell as the landing target, then step the descent. The simulator scores hazard, slope, elevation change, fuel and descent rate to produce a safe / caution / unsafe verdict.</p>
+<div class="controls">
+<button type="button" id="btnGoGrid" class="primary">Open hazard grid</button>
+<button type="button" id="btnGoDescent">Open descent</button>
+<button type="button" id="btnQuickScan">Quick scan + safest target</button>
+<button type="button" id="btnResetTop">Reset simulation</button>
+</div>
+<h3>How it works</h3>
+<ol>
+<li>Pick a seed and hazard density, then generate terrain.</li>
+<li>Run the simulated lidar sweep to reveal cell risk.</li>
+<li>Tap any cell, or ask for the safest target.</li>
+<li>Step descent or run it automatically and watch fuel / altitude.</li>
+<li>Read the verdict and export the run as JSON.</li>
+</ol>
+</div>
+</section>
+
+<section id="section-grid">
+<div class="card">
+<h2>▦ Terrain &amp; hazard grid</h2>
+<p class="muted">8 × 8 simulated cells. Each cell has a hazard type, elevation and slope. Tap a cell to make it the landing target. White outline = target.</p>
+<label for="seedInput">Terrain seed (whole number)</label>
+<input id="seedInput" type="number" value="42" min="1" max="999999" step="1">
+<label for="densityRange">Hazard density: <output id="densityOut">35%</output></label>
+<input id="densityRange" type="range" min="5" max="80" value="35" step="5">
+<div class="controls" style="margin-top:12px">
+<button type="button" id="btnGenerate" class="primary">Generate terrain</button>
+<button type="button" id="btnNextSeed">Next seed</button>
+<button type="button" id="btnScan">Run lidar sweep</button>
+<button type="button" id="btnSafest">Pick safest target</button>
+</div>
+<h3>Grid</h3>
+<div class="zoombar" role="group" aria-label="Hazard grid zoom controls"><button type="button" id="gridZoomOut" aria-label="Zoom out Hazard grid">−</button><span class="zoomlabel" id="gridZoomLabel">100%</span><button type="button" id="gridZoomIn" aria-label="Zoom in Hazard grid">+</button><button type="button" class="zoomreset" id="gridZoomReset">Reset</button><span class="zoomhint">Pinch, scroll, or +/− to zoom · drag to pan when zoomed</span></div><div class="zoomview mapzoom" id="gridZoomView" tabindex="0" data-zoom-label="Hazard grid map. Pinch, scroll or use plus and minus buttons to zoom, drag to pan, Reset to fit."><div class="zoominner" id="gridZoomInner"><div id="terrainGrid" class="terrain" role="group" aria-label="Simulated terrain grid"></div></div></div>
+<div class="legend" aria-label="Legend">
+<span>· Clear</span><span>▲ Rock</span><span>◢ Slope</span><span>◎ Crater</span><span>≈ Dust</span><span>▣ Target</span>
+</div>
+<h3>Selected target</h3>
+<dl class="kv">
+<dt>Cell</dt><dd id="targetCell">—</dd>
+<dt>Hazard</dt><dd id="targetHazard">—</dd>
+<dt>Elevation</dt><dd id="targetElevation">—</dd>
+<dt>Slope</dt><dd id="targetSlope">—</dd>
+<dt>Risk score</dt><dd id="targetRisk">—</dd>
+</dl>
+</div>
+</section>
+
+<section id="section-descent">
+<div class="card">
+<h2>↓ Descent simulation</h2>
+<label for="rateRange">Descent rate: <output id="rateOut">80 m / step</output></label>
+<input id="rateRange" type="range" min="20" max="200" value="80" step="10">
+<label for="fuelRange">Starting fuel: <output id="fuelOut">100%</output></label>
+<input id="fuelRange" type="range" min="20" max="100" value="100" step="5">
+<div class="controls" style="margin-top:12px">
+<button type="button" id="btnStep" class="primary">Step descent</button>
+<button type="button" id="btnAuto">Run descent</button>
+<button type="button" id="btnHover">Hover / hold</button>
+<button type="button" id="btnAbort">Abort to safe altitude</button>
+<button type="button" id="btnReset">Reset simulation</button>
+<button type="button" id="btnRefuel">Refuel (sim only)</button>
+</div>
+<h3>Altitude</h3>
+<div class="bar" aria-label="Altitude bar"><i id="altBar"></i></div>
+<h3>Fuel</h3>
+<div class="bar fuel" aria-label="Fuel bar"><i id="fuelBar"></i></div>
+<h3>Verdict</h3>
+<div id="verdictBox" class="verdict">Pick a target to begin</div>
+<p id="verdictReason" class="muted">The verdict combines target risk, remaining fuel and descent rate. It is a teaching score, not a flight decision.</p>
+</div>
+</section>
+
+<section id="section-telemetry">
+<div class="card">
+<h2>≋ Telemetry &amp; log</h2>
+<div class="stats">
+<div class="stat"><span>Step</span><b id="statStep">0</b></div>
+<div class="stat"><span>Velocity</span><b id="statVelocity">0 m/step</b></div>
+<div class="stat"><span>Scanned</span><b id="statScanned">0 / 64</b></div>
+<div class="stat"><span>Status</span><b id="statStatus">Ready</b></div>
+</div>
+<h3>Event log</h3>
+<div id="logBox" class="log" aria-live="polite"></div>
+<div class="controls" style="margin-top:12px">
+<button type="button" id="btnClearLog">Clear log</button>
+<button type="button" id="btnLogSnapshot">Log snapshot</button>
+</div>
+</div>
+</section>
+
+<section id="section-export">
+<div class="card">
+<h2>{ } Export JSON</h2>
+<p class="muted">Export stays on this device. Copy it or download a local JSON file — nothing is uploaded.</p>
+<div class="controls">
+<button type="button" id="btnExport" class="primary">Build export JSON</button>
+<button type="button" id="btnCopy">Copy JSON</button>
+<button type="button" id="btnDownload">Download JSON</button>
+<button type="button" id="btnClearExport">Clear export</button>
+</div>
+<label for="exportText">Export output</label>
+<textarea id="exportText" readonly placeholder="Your simulation JSON will appear here."></textarea>
+<p id="exportStatus" class="small muted" aria-live="polite">No export built yet.</p>
+</div>
+</section>
+
+<section id="section-limits">
+<div class="card">
+<h2>! Honest limits</h2>
+<ul>
+<li>Simulation / educational only — a teaching model with invented terrain and simple scoring.</li>
+<li>Not flight software, not autopilot, not navigation, and not certified for any vehicle.</li>
+<li>No real lidar, vision, cameras, GPS, radar, sensors, or spacecraft connection.</li>
+<li>No network, accounts, tracking, uploads, or external scripts. Everything runs locally and offline.</li>
+<li>Risk scores and verdicts are simplified examples; real landing systems need validated sensors, physics, testing and regulation.</li>
+<li>Never use this for real flight, drones, rockets, or safety decisions.</li>
+</ul>
+<button type="button" id="btnLimitsReset" class="wide">Reset and return to overview</button>
+</div>
+</section>
+
+<section id="section-help">
+<div class="card">
+<h2>? Help</h2><figure class="xgo-diagram" aria-label="How Precision Landing Simulator works diagram"><h3>🎯 How it works — picture guide</h3><svg viewBox="0 0 640 170" role="img" aria-label="Step flow: Scan terrain then Pick target then Step descent then Touch down"><title>Precision Landing Simulator step flow</title><text x="320" y="30" text-anchor="middle" fill="#bae6fd" font-size="17" font-weight="bold">Precision Landing Simulator: 4 easy steps</text><g><rect x="10" y="55" width="140" height="86" rx="16" fill="#0b2239" stroke="#67e8f9" stroke-width="2"/><circle cx="80" cy="82" r="17" fill="#7c3aed"/><text x="80" y="89" text-anchor="middle" fill="#fff" font-size="17" font-weight="bold">1</text><text x="80" y="122" text-anchor="middle" fill="#f8fbff" font-size="14" font-weight="bold">Scan terrain</text></g><text x="160" y="105" text-anchor="middle" fill="#fbbf24" font-size="26" font-weight="bold">›</text><g><rect x="170" y="55" width="140" height="86" rx="16" fill="#0b2239" stroke="#67e8f9" stroke-width="2"/><circle cx="240" cy="82" r="17" fill="#7c3aed"/><text x="240" y="89" text-anchor="middle" fill="#fff" font-size="17" font-weight="bold">2</text><text x="240" y="122" text-anchor="middle" fill="#f8fbff" font-size="14" font-weight="bold">Pick target</text></g><text x="320" y="105" text-anchor="middle" fill="#fbbf24" font-size="26" font-weight="bold">›</text><g><rect x="330" y="55" width="140" height="86" rx="16" fill="#0b2239" stroke="#67e8f9" stroke-width="2"/><circle cx="400" cy="82" r="17" fill="#7c3aed"/><text x="400" y="89" text-anchor="middle" fill="#fff" font-size="17" font-weight="bold">3</text><text x="400" y="122" text-anchor="middle" fill="#f8fbff" font-size="14" font-weight="bold">Step descent</text></g><text x="480" y="105" text-anchor="middle" fill="#fbbf24" font-size="26" font-weight="bold">›</text><g><rect x="490" y="55" width="140" height="86" rx="16" fill="#0b2239" stroke="#67e8f9" stroke-width="2"/><circle cx="560" cy="82" r="17" fill="#7c3aed"/><text x="560" y="89" text-anchor="middle" fill="#fff" font-size="17" font-weight="bold">4</text><text x="560" y="122" text-anchor="middle" fill="#f8fbff" font-size="14" font-weight="bold">Touch down</text></g></svg><figcaption>Follow steps 1 to 4 in order. Simulation / learning only — honest limits in this app still apply.</figcaption></figure>
+<p><strong>Safe</strong> means the simulated target risk is low, fuel is adequate, and descent rate is moderate. <strong>Caution</strong> means one factor is marginal. <strong>Unsafe</strong> means high hazard, low fuel, or a fast descent onto a risky cell.</p>
+<p>Tip: lower hazard density, run the sweep, pick the safest target, and use a slower descent rate to see a safer verdict. Then raise density and try a rock or crater cell to compare.</p>
+<div class="controls">
+<button type="button" id="btnHelpGrid">Go to grid</button>
+<button type="button" id="btnHelpExport">Go to export</button>
+</div>
+<p class="small muted">Xgo Precision Landing Simulator v1000.0 · US$19 suggested · Copyright Joel Garland / Xgo. All Rights Reserved.</p>
+</div>
+</section>
+
+<footer>Preview / local build. Simulation only — not flight software, no real lidar/vision/navigation. Works offline; no data leaves this device.</footer>
+</main>
+
+<script>
+"use strict";
+var VERSION = "1000.0";
+var SIZE = 8;
+var state = {
+  seed: 42, density: 35, grid: [], target: -1, scanned: 0,
+  altitude: 1000, startAltitude: 1000, fuel: 100, startFuel: 100,
+  rate: 80, step: 0, velocity: 0, status: "Ready", log: [], landed: false
+};
+function $(id){ return document.getElementById(id); }
+function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+function seededRandom(seed){
+  var s = seed % 2147483647;
+  if (s <= 0) s += 2147483646;
+  return function(){ s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+}
+function hazardFor(roll, density){
+  var hazardChance = density / 100;
+  if (roll > hazardChance) return "clear";
+  var r = roll / hazardChance;
+  if (r < 0.34) return "rock";
+  if (r < 0.62) return "slope";
+  if (r < 0.82) return "crater";
+  return "dust";
+}
+function hazardIcon(h){ return {clear:"·", rock:"▲", slope:"◢", crater:"◎", dust:"≈"}[h] || "·"; }
+function hazardBaseRisk(h){ return {clear:5, dust:28, slope:48, crater:68, rock:82}[h]; }
+function cellRisk(cell){
+  if (!cell) return 100;
+  return clamp(Math.round(hazardBaseRisk(cell.hazard) + cell.slope * 0.7 + Math.abs(cell.elevation) * 0.15), 0, 100);
+}
+function cellName(index){
+  var row = Math.floor(index / SIZE) + 1;
+  var col = (index % SIZE) + 1;
+  return "R" + row + "C" + col;
+}
+function generateTerrain(seed, density){
+  var rand = seededRandom(seed);
+  var cells = [];
+  for (var i = 0; i < SIZE * SIZE; i++){
+    var hazard = hazardFor(rand(), density);
+    var elevation = Math.round((rand() * 60 - 30) * 10) / 10;
+    var slope = hazard === "slope" ? Math.round(12 + rand() * 22) : Math.round(rand() * 12);
+    if (hazard === "clear") slope = Math.round(rand() * 5);
+    cells.push({index:i, name:cellName(i), hazard:hazard, elevation:elevation, slope:slope});
+  }
+  return cells;
+}
+function safestIndex(grid){
+  var best = 0, bestRisk = Infinity;
+  grid.forEach(function(cell, i){ var r = cellRisk(cell); if (r < bestRisk){ bestRisk = r; best = i; } });
+  return best;
+}
+function verdictFor(targetRisk, fuel, rate, altitude){
+  if (targetRisk === null || targetRisk === undefined) return {label:"Pick a target", level:"", reason:"No landing target selected yet."};
+  var score = targetRisk;
+  if (fuel < 20) score += 30; else if (fuel < 40) score += 14;
+  if (rate > 140) score += 22; else if (rate > 100) score += 10;
+  if (altitude <= 0 && targetRisk >= 60) score += 10;
+  score = clamp(score, 0, 100);
+  if (score < 35) return {label:"SAFE (simulated)", level:"safe", score:score, reason:"Low simulated target risk with adequate fuel and moderate descent rate."};
+  if (score < 62) return {label:"CAUTION (simulated)", level:"caution", score:score, reason:"One or more simulated factors are marginal — consider a clearer cell, more fuel, or slower descent."};
+  return {label:"UNSAFE (simulated)", level:"unsafe", score:score, reason:"High simulated hazard, low fuel, or fast descent. Pick a clearer target and slow down."};
+}
+function logEvent(msg){
+  state.log.push("[step " + state.step + "] " + msg);
+  if (state.log.length > 120) state.log.shift();
+  renderLog();
+}
+function renderLog(){ $("logBox").textContent = state.log.length ? state.log.join("\n") : "No events yet."; }
+function renderGrid(){
+  var wrap = $("terrainGrid");
+  wrap.innerHTML = "";
+  state.grid.forEach(function(cell, i){
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "cell " + cell.hazard + (i === state.target ? " target" : "") + (i < state.scanned ? " scan" : "");
+    b.setAttribute("aria-label", "Cell " + cell.name + " " + cell.hazard + " risk " + cellRisk(cell));
+    b.innerHTML = "<span class='icon'>" + hazardIcon(cell.hazard) + "</span><span>" + cell.name + "</span><span>" + cellRisk(cell) + "</span>";
+    b.addEventListener("click", function(){ selectTarget(i, true); });
+    wrap.appendChild(b);
+  });
+}
+function render(){
+  var cell = state.target >= 0 ? state.grid[state.target] : null;
+  var risk = cell ? cellRisk(cell) : null;
+  var verdict = verdictFor(risk, state.fuel, state.rate, state.altitude);
+  $("statAltitude").textContent = Math.round(state.altitude) + " m";
+  $("statFuel").textContent = Math.round(state.fuel) + "%";
+  $("statTarget").textContent = cell ? cell.name : "—";
+  $("statVerdict").textContent = cell ? verdict.label.split(" ")[0] : "—";
+  $("statStep").textContent = String(state.step);
+  $("statVelocity").textContent = state.velocity + " m/step";
+  $("statScanned").textContent = state.scanned + " / 64";
+  $("statStatus").textContent = state.status;
+  $("targetCell").textContent = cell ? cell.name : "—";
+  $("targetHazard").textContent = cell ? cell.hazard : "—";
+  $("targetElevation").textContent = cell ? cell.elevation + " m" : "—";
+  $("targetSlope").textContent = cell ? cell.slope + "°" : "—";
+  $("targetRisk").textContent = cell ? risk + " / 100" : "—";
+  $("altBar").style.width = clamp(state.altitude / state.startAltitude * 100, 0, 100) + "%";
+  $("fuelBar").style.width = clamp(state.fuel, 0, 100) + "%";
+  var box = $("verdictBox");
+  box.textContent = verdict.label + (verdict.score !== undefined ? " · score " + verdict.score : "");
+  box.className = "verdict " + verdict.level;
+  $("verdictReason").textContent = verdict.reason;
+  renderGrid();
+  renderLog();
+}
+function selectTarget(index, announce){
+  state.target = index;
+  var cell = state.grid[index];
+  state.status = "Target locked (sim)";
+  if (announce) logEvent("Target selected " + cell.name + " (" + cell.hazard + ", risk " + cellRisk(cell) + ").");
+  render();
+}
+function showSection(name){
+  ["overview","grid","descent","telemetry","export","limits","help"].forEach(function(n){
+    $("section-" + n).classList.toggle("active", n === name);
+  });
+  document.querySelectorAll("[data-nav]").forEach(function(b){
+    b.classList.toggle("active", b.getAttribute("data-nav") === name);
+  });
+  window.scrollTo(0, 0);
+}
+function resetSimulation(keepTerrain){
+  state.altitude = state.startAltitude;
+  state.fuel = state.startFuel;
+  state.step = 0; state.velocity = 0; state.landed = false; state.status = "Ready";
+  if (!keepTerrain){
+    state.grid = generateTerrain(state.seed, state.density);
+    state.target = safestIndex(state.grid);
+    state.scanned = 0;
+  }
+  logEvent("Simulation reset. Altitude " + state.altitude + " m, fuel " + state.fuel + "%.");
+  render();
+}
+function stepDescent(){
+  if (state.landed){ logEvent("Already at surface in simulation — reset to fly again."); render(); return; }
+  if (state.fuel <= 0){ state.status = "Out of fuel (sim)"; logEvent("No simulated fuel remaining. Refuel or reset."); render(); return; }
+  state.step += 1;
+  state.velocity = state.rate;
+  var burn = clamp(Math.round(state.rate / 18), 2, 12);
+  state.fuel = clamp(state.fuel - burn, 0, 100);
+  state.altitude = clamp(state.altitude - state.rate, 0, state.startAltitude);
+  if (state.altitude <= 0){
+    state.landed = true; state.velocity = 0;
+    var cell = state.grid[state.target];
+    var v = verdictFor(cellRisk(cell), state.fuel, state.rate, 0);
+    state.status = v.level === "safe" ? "Landed (sim)" : "Touchdown — review verdict";
+    logEvent("Touchdown (simulated) on " + cell.name + ". Verdict: " + v.label + ".");
+  } else {
+    state.status = "Descending (sim)";
+    logEvent("Descended to " + Math.round(state.altitude) + " m, fuel " + Math.round(state.fuel) + "%.");
+  }
+  render();
+}
+function buildExport(){
+  var cell = state.target >= 0 ? state.grid[state.target] : null;
+  var risk = cell ? cellRisk(cell) : null;
+  var data = {
+    app: "Xgo Precision Landing Simulator", version: VERSION, suggestedPriceUSD: 19,
+    exportedAt: new Date().toISOString(), simulationOnly: true,
+    limits: "Simulation/educational only. Not flight software. No real lidar/vision/navigation.",
+    seed: state.seed, hazardDensityPercent: state.density, scannedCells: state.scanned,
+    altitudeM: Math.round(state.altitude), fuelPercent: Math.round(state.fuel),
+    descentRateMPerStep: state.rate, step: state.step, status: state.status,
+    target: cell ? {cell:cell.name, hazard:cell.hazard, elevationM:cell.elevation, slopeDeg:cell.slope, riskScore:risk} : null,
+    verdict: verdictFor(risk, state.fuel, state.rate, state.altitude),
+    terrain: state.grid.map(function(c){ return {cell:c.name, hazard:c.hazard, elevationM:c.elevation, slopeDeg:c.slope, riskScore:cellRisk(c)}; }),
+    log: state.log.slice()
+  };
+  return data;
+}
+function refreshExport(){
+  var text = JSON.stringify(buildExport(), null, 2);
+  $("exportText").value = text;
+  $("exportStatus").textContent = "Export built locally (" + text.length + " characters). Nothing was uploaded.";
+  logEvent("Export JSON built locally.");
+  return text;
+}
+
+/* Zoomable visual: pinch, wheel, +/- buttons, drag pan, reset, smooth */
+function clampZoomScale(s){ return clamp(s,1,3.5); }
+function clampZoomPan(v,scale,size){ var m=Math.max(0,(scale-1)*size/2); return clamp(v,-m,m); }
+function makeZoomable(viewId,innerId,labelId){
+  var view=$(viewId), inner=$(innerId), label=$(labelId);
+  var scale=1,x=0,y=0,pointers={},lastDist=0,moved=false,startX=0,startY=0,startPanX=0,startPanY=0;
+  function apply(){
+    x=clampZoomPan(x,scale,view.clientWidth||300);
+    y=clampZoomPan(y,scale,view.clientHeight||220);
+    inner.style.transform="translate("+x+"px,"+y+"px) scale("+scale+")";
+    if(label) label.textContent=Math.round(scale*100)+"%";
+    view.setAttribute("aria-label",view.getAttribute("data-zoom-label")+" Zoom "+Math.round(scale*100)+" percent.");
+  }
+  function zoomAt(next,cx,cy){
+    next=clampZoomScale(next);
+    var r=view.getBoundingClientRect();
+    var px=(cx===undefined?r.width/2:cx-r.left)-r.width/2;
+    var py=(cy===undefined?r.height/2:cy-r.top)-r.height/2;
+    var ratio=next/scale;
+    x=px-(px-x)*ratio; y=py-(py-y)*ratio; scale=next; apply();
+  }
+  function zoomIn(){ zoomAt(scale*1.25); }
+  function zoomOut(){ zoomAt(scale/1.25); }
+  function resetZoom(){ scale=1; x=0; y=0; apply(); }
+  view.addEventListener("wheel",function(e){
+    e.preventDefault();
+    zoomAt(scale*(e.deltaY<0?1.12:1/1.12),e.clientX,e.clientY);
+  },{passive:false});
+  view.addEventListener("dblclick",function(e){
+    if(scale>1.05) resetZoom(); else zoomAt(2,e.clientX,e.clientY);
+  });
+  view.addEventListener("keydown",function(e){
+    if(e.key==="+"||e.key==="="){ e.preventDefault(); zoomIn(); }
+    else if(e.key==="-"||e.key==="_"){ e.preventDefault(); zoomOut(); }
+    else if(e.key==="0"){ e.preventDefault(); resetZoom(); }
+  });
+  view.addEventListener("pointerdown",function(e){
+    pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+    moved=false; startX=e.clientX; startY=e.clientY; startPanX=x; startPanY=y;
+    var ids=Object.keys(pointers);
+    if(ids.length===2){
+      var a=pointers[ids[0]],b=pointers[ids[1]];
+      lastDist=Math.hypot(a.x-b.x,a.y-b.y);
+    }
+    view.classList.add("zooming"); view.classList.add("dragging");
+    if(view.setPointerCapture){ try{ view.setPointerCapture(e.pointerId); }catch(err){} }
+  });
+  view.addEventListener("pointermove",function(e){
+    if(!pointers[e.pointerId]) return;
+    pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+    var ids=Object.keys(pointers);
+    if(ids.length===2){
+      var a=pointers[ids[0]],b=pointers[ids[1]];
+      var dist=Math.hypot(a.x-b.x,a.y-b.y);
+      if(lastDist>0&&dist>0) zoomAt(scale*(dist/lastDist),(a.x+b.x)/2,(a.y+b.y)/2);
+      lastDist=dist; moved=true;
+    }else if(ids.length===1){
+      var dx=e.clientX-startX, dy=e.clientY-startY;
+      if(Math.abs(dx)+Math.abs(dy)>6) moved=true;
+      if(scale>1&&moved){ x=startPanX+dx; y=startPanY+dy; apply(); }
+    }
+  });
+  function endPointer(e){
+    delete pointers[e.pointerId]; lastDist=0;
+    if(!Object.keys(pointers).length){ view.classList.remove("zooming"); view.classList.remove("dragging"); }
+  }
+  view.addEventListener("pointerup",endPointer);
+  view.addEventListener("pointercancel",endPointer);
+  view.addEventListener("click",function(e){
+    if(moved){ e.preventDefault(); e.stopPropagation(); moved=false; }
+  },true);
+  apply();
+  return {zoomIn:zoomIn,zoomOut:zoomOut,resetZoom:resetZoom,
+    getScale:function(){return scale;}};
+}
+function wireZoom(prefix,viewId,innerId){
+  var z=makeZoomable(viewId,innerId,prefix+"ZoomLabel");
+  $(prefix+"ZoomIn").addEventListener("click",function(){ z.zoomIn(); });
+  $(prefix+"ZoomOut").addEventListener("click",function(){ z.zoomOut(); });
+  $(prefix+"ZoomReset").addEventListener("click",function(){ z.resetZoom(); });
+  return z;
+}
+
+/* Animated hero: lander descending to cratered surface (stylised simulation) */
+function heroRnd(i){ var v=Math.sin(i*127.1+311.7)*43758.5453; return v-Math.floor(v); }
+function startHero(){
+  var c=$("heroCanvas"); if(!c||!c.getContext) return;
+  var ctx=c.getContext("2d"); if(!ctx) return;
+  var reduced=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var W=320,H=224,last=0,raf=0,running=false;
+  function resize(){
+    var dpr=Math.min(window.devicePixelRatio||1,2);
+    W=Math.max(260,c.clientWidth||320); H=Math.max(180,c.clientHeight||224);
+    c.width=Math.round(W*dpr); c.height=Math.round(H*dpr);
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    if(reduced) draw(2600);
+  }
+  function ellipse(x,y,rx,ry,fill){ ctx.beginPath(); ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2); ctx.fillStyle=fill; ctx.fill(); }
+  function draw(t){
+    var sky=ctx.createLinearGradient(0,0,0,H);
+    sky.addColorStop(0,"#020617"); sky.addColorStop(.55,"#0b1e2e"); sky.addColorStop(1,"#2a1c12");
+    ctx.fillStyle=sky; ctx.fillRect(0,0,W,H);
+    var i,x,y;
+    for(i=0;i<90;i++){ x=heroRnd(i)*W; y=heroRnd(i+200)*H*.62;
+      ctx.globalAlpha=.35+.6*Math.abs(Math.sin(t/900+i)); ctx.fillStyle="#e0f2fe";
+      ctx.fillRect(x,y,heroRnd(i+400)>.85?2:1,1); }
+    ctx.globalAlpha=1;
+    var mx=W*.84,my=H*.18,mr=Math.min(W,H)*.11;
+    var glow=ctx.createRadialGradient(mx,my,mr*.4,mx,my,mr*2.6);
+    glow.addColorStop(0,"rgba(186,230,253,.5)"); glow.addColorStop(1,"rgba(186,230,253,0)");
+    ctx.fillStyle=glow; ctx.fillRect(mx-mr*3,my-mr*3,mr*6,mr*6);
+    var moon=ctx.createRadialGradient(mx-mr*.4,my-mr*.4,mr*.2,mx,my,mr);
+    moon.addColorStop(0,"#f8fafc"); moon.addColorStop(.7,"#94a3b8"); moon.addColorStop(1,"#475569");
+    ellipse(mx,my,mr,mr,moon);
+    ellipse(mx-mr*.3,my+mr*.15,mr*.22,mr*.16,"rgba(71,85,105,.55)");
+    ellipse(mx+mr*.35,my-mr*.25,mr*.16,mr*.12,"rgba(71,85,105,.5)");
+    /* parallax mountain ridges */
+    [[H*.58,"#16283a",14,.00004],[H*.66,"#243447",20,.00009]].forEach(function(layer,li){
+      ctx.beginPath(); ctx.moveTo(0,H);
+      for(x=0;x<=W;x+=16){
+        y=layer[0]-Math.abs(Math.sin(x*.018+li*2+t*layer[3]))*layer[2]-heroRnd(Math.round(x/16)+li*50)*8;
+        ctx.lineTo(x,y);
+      }
+      ctx.lineTo(W,H); ctx.closePath(); ctx.fillStyle=layer[1]; ctx.fill();
+    });
+    var surfY=H*.72;
+    var surf=ctx.createLinearGradient(0,surfY,0,H);
+    surf.addColorStop(0,"#8a6a4f"); surf.addColorStop(.35,"#6b4f38"); surf.addColorStop(1,"#3d2a1e");
+    ctx.beginPath(); ctx.moveTo(0,surfY);
+    for(x=0;x<=W;x+=14) ctx.lineTo(x,surfY+Math.sin(x*.03)*3+heroRnd(Math.round(x/14)+90)*4);
+    ctx.lineTo(W,H); ctx.lineTo(0,H); ctx.closePath(); ctx.fillStyle=surf; ctx.fill();
+    /* craters with rim light and shadow */
+    for(i=0;i<9;i++){
+      var cx=heroRnd(i+600)*W, cy=surfY+10+heroRnd(i+700)*(H-surfY-16), cr=10+heroRnd(i+800)*30;
+      ellipse(cx,cy,cr,cr*.3,"rgba(30,18,10,.75)");
+      ctx.beginPath(); ctx.ellipse(cx,cy-1,cr,cr*.3,0,Math.PI,Math.PI*2);
+      ctx.strokeStyle="rgba(254,215,170,.55)"; ctx.lineWidth=2; ctx.stroke();
+      ellipse(cx-cr*.2,cy,cr*.55,cr*.16,"rgba(0,0,0,.45)");
+    }
+    for(i=0;i<16;i++){ x=heroRnd(i+900)*W; y=surfY+6+heroRnd(i+1000)*(H-surfY-10);
+      ctx.fillStyle="rgba(40,26,16,.8)"; ctx.beginPath();
+      ctx.moveTo(x,y); ctx.lineTo(x+5+heroRnd(i)*7,y-4-heroRnd(i+3)*6); ctx.lineTo(x+11,y); ctx.closePath(); ctx.fill(); }
+    /* glowing hazard grid in perspective */
+    var pulse=.55+.35*Math.sin(t/420);
+    ctx.save(); ctx.strokeStyle="rgba(74,222,128,"+pulse+")"; ctx.lineWidth=1.4;
+    ctx.shadowColor="#4ade80"; ctx.shadowBlur=7;
+    var gx0=W*.08,gx1=W*.94,gy0=surfY+8,gy1=H-6,rows=4,cols=8,r2,c2;
+    for(r2=0;r2<=rows;r2++){ var yy=gy0+(gy1-gy0)*(r2/rows)*(r2/rows)*.6+(gy1-gy0)*(r2/rows)*.4;
+      var inset=(1-r2/rows)*W*.1;
+      ctx.beginPath(); ctx.moveTo(gx0+inset,yy); ctx.lineTo(gx1-inset,yy); ctx.stroke(); }
+    for(c2=0;c2<=cols;c2++){ var fx=c2/cols;
+      ctx.beginPath(); ctx.moveTo(gx0+W*.1+(gx1-gx0-W*.2)*fx,gy0);
+      ctx.lineTo(gx0+(gx1-gx0)*fx,gy1); ctx.stroke(); }
+    ctx.restore();
+    /* target ring */
+    var tx=W*.6,ty=H*.88;
+    ctx.save(); ctx.strokeStyle="#facc15"; ctx.lineWidth=2.4; ctx.shadowColor="#facc15"; ctx.shadowBlur=12;
+    ctx.beginPath(); ctx.ellipse(tx,ty,30+4*Math.sin(t/300),10+2*Math.sin(t/300),0,0,Math.PI*2); ctx.stroke(); ctx.restore();
+    /* lander descent loop */
+    var p=(t%10000)/10000, ease=p*p*(3-2*p);
+    var lx=W*.6+Math.sin(t/700)*7*(1-ease), ly=H*.16+ease*(ty-H*.16-46);
+    var s=.55+.6*ease;
+    ellipse(lx,ty+4,44*s,9*s,"rgba(0,0,0,"+(.18+.4*ease)+")");
+    /* thruster flame + particles */
+    var flick=1+.25*Math.sin(t/47)+.15*Math.sin(t/23);
+    var flame=ctx.createLinearGradient(0,ly+20*s,0,ly+(20+58*flick)*s);
+    flame.addColorStop(0,"rgba(255,255,255,.95)"); flame.addColorStop(.3,"rgba(253,224,71,.9)");
+    flame.addColorStop(.7,"rgba(249,115,22,.75)"); flame.addColorStop(1,"rgba(249,115,22,0)");
+    ctx.beginPath(); ctx.moveTo(lx-9*s,ly+20*s);
+    ctx.quadraticCurveTo(lx,ly+(20+66*flick)*s,lx+9*s,ly+20*s); ctx.closePath();
+    ctx.fillStyle=flame; ctx.shadowColor="#fb923c"; ctx.shadowBlur=22; ctx.fill(); ctx.shadowBlur=0;
+    for(i=0;i<22;i++){ var pp=((t/650)+heroRnd(i+1200))%1;
+      ellipse(lx+(heroRnd(i+1300)-.5)*36*s*(1+pp),ly+24*s+pp*64*s,2.2*s*(1-pp)+.6,2.2*s*(1-pp)+.6,
+        "rgba(253,186,116,"+(.8*(1-pp))+")"); }
+    if(ease>.68){ for(i=0;i<26;i++){ var dp=((t/900)+heroRnd(i+1400))%1, dir=i%2?1:-1;
+      ellipse(lx+dir*(18+dp*74)*s,ty-4-dp*14,4+dp*11,3+dp*6,"rgba(214,178,140,"+(.4*(1-dp))+")"); } }
+    /* legs */
+    ctx.strokeStyle="#cbd5e1"; ctx.lineWidth=3.4*s; ctx.lineCap="round";
+    [[-1,0],[1,0],[-.45,1],[.45,1]].forEach(function(leg){
+      ctx.beginPath(); ctx.moveTo(lx+leg[0]*17*s,ly+12*s);
+      ctx.lineTo(lx+leg[0]*34*s,ly+40*s); ctx.stroke();
+      ellipse(lx+leg[0]*36*s,ly+42*s,9*s,3*s,"#e2e8f0"); });
+    /* body */
+    var body=ctx.createLinearGradient(lx-30*s,ly-26*s,lx+30*s,ly+24*s);
+    body.addColorStop(0,"#fef3c7"); body.addColorStop(.45,"#d97706"); body.addColorStop(1,"#92400e");
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(lx-30*s,ly-24*s,60*s,46*s,9*s); else ctx.rect(lx-30*s,ly-24*s,60*s,46*s);
+    ctx.fillStyle=body; ctx.fill(); ctx.strokeStyle="rgba(255,255,255,.5)"; ctx.lineWidth=1.2; ctx.stroke();
+    var dome=ctx.createRadialGradient(lx-8*s,ly-34*s,2,lx,ly-26*s,24*s);
+    dome.addColorStop(0,"#f8fafc"); dome.addColorStop(1,"#64748b");
+    ctx.beginPath(); ctx.ellipse(lx,ly-24*s,21*s,15*s,0,Math.PI,Math.PI*2); ctx.closePath();
+    ctx.fillStyle=dome; ctx.fill();
+    ellipse(lx-34*s,ly-2*s,9*s,17*s,"#94a3b8"); ellipse(lx+34*s,ly-2*s,9*s,17*s,"#94a3b8");
+    var win=ctx.createRadialGradient(lx-4*s,ly-12*s,1,lx,ly-8*s,13*s);
+    win.addColorStop(0,"#ecfeff"); win.addColorStop(.6,"#22d3ee"); win.addColorStop(1,"#155e75");
+    ellipse(lx,ly-8*s,12*s,10*s,win);
+    ctx.strokeStyle="rgba(69,26,3,.65)"; ctx.lineWidth=1.4*s;
+    ctx.beginPath(); ctx.moveTo(lx-30*s,ly+8*s); ctx.lineTo(lx+30*s,ly+8*s);
+    ctx.moveTo(lx-12*s,ly+22*s); ctx.lineTo(lx-12*s,ly+8*s);
+    ctx.moveTo(lx+14*s,ly+22*s); ctx.lineTo(lx+14*s,ly+8*s); ctx.stroke();
+    ctx.strokeStyle="#e2e8f0"; ctx.lineWidth=2*s;
+    ctx.beginPath(); ctx.moveTo(lx+16*s,ly-34*s); ctx.lineTo(lx+26*s,ly-52*s); ctx.stroke();
+    if(Math.sin(t/280)>0) ellipse(lx+27*s,ly-54*s,3.4*s,3.4*s,"#ef4444");
+    /* HUD corner ticks */
+    ctx.strokeStyle="rgba(74,222,128,.65)"; ctx.lineWidth=2;
+    [[8,8,1,1],[W-8,8,-1,1],[8,H-8,1,-1],[W-8,H-8,-1,-1]].forEach(function(k){
+      ctx.beginPath(); ctx.moveTo(k[0]+16*k[2],k[1]); ctx.lineTo(k[0],k[1]); ctx.lineTo(k[0],k[1]+16*k[3]); ctx.stroke(); });
+  }
+  function frame(ts){
+    if(!running) return;
+    raf=requestAnimationFrame(frame);
+    if(document.hidden) return;
+    if(ts-last<33) return;
+    last=ts; draw(ts);
+  }
+  resize();
+  window.addEventListener("resize",resize);
+  if(reduced){ draw(2600); return; }
+  running=true; raf=requestAnimationFrame(frame);
+  document.addEventListener("visibilitychange",function(){
+    if(document.hidden){ running=false; cancelAnimationFrame(raf); }
+    else if(!running){ running=true; last=0; raf=requestAnimationFrame(frame); }
+  });
+}
+function init(){
+  state.grid = generateTerrain(state.seed, state.density);
+  state.target = safestIndex(state.grid);
+  document.querySelectorAll("[data-nav]").forEach(function(b){
+    b.addEventListener("click", function(){ showSection(b.getAttribute("data-nav")); });
+  });
+  $("btnGoGrid").addEventListener("click", function(){ showSection("grid"); });
+  $("btnGoDescent").addEventListener("click", function(){ showSection("descent"); });
+  $("btnHelpGrid").addEventListener("click", function(){ showSection("grid"); });
+  $("btnHelpExport").addEventListener("click", function(){ showSection("export"); });
+  $("btnQuickScan").addEventListener("click", function(){
+    state.scanned = 64; selectTarget(safestIndex(state.grid), false);
+    logEvent("Quick scan complete. Safest simulated target: " + state.grid[state.target].name + ".");
+    showSection("grid"); render();
+  });
+  function doReset(){ resetSimulation(false); }
+  $("btnResetTop").addEventListener("click", doReset);
+  $("btnReset").addEventListener("click", doReset);
+  $("btnLimitsReset").addEventListener("click", function(){ doReset(); showSection("overview"); });
+  $("densityRange").addEventListener("input", function(e){
+    state.density = Number(e.target.value); $("densityOut").textContent = state.density + "%";
+  });
+  $("rateRange").addEventListener("input", function(e){
+    state.rate = Number(e.target.value); $("rateOut").textContent = state.rate + " m / step"; render();
+  });
+  $("fuelRange").addEventListener("input", function(e){
+    state.startFuel = Number(e.target.value); state.fuel = state.startFuel;
+    $("fuelOut").textContent = state.startFuel + "%"; render();
+  });
+  $("btnGenerate").addEventListener("click", function(){
+    var seed = parseInt($("seedInput").value, 10);
+    state.seed = isNaN(seed) || seed < 1 ? 42 : clamp(seed, 1, 999999);
+    $("seedInput").value = state.seed;
+    state.grid = generateTerrain(state.seed, state.density);
+    state.scanned = 0; state.target = safestIndex(state.grid);
+    state.altitude = state.startAltitude; state.fuel = state.startFuel; state.step = 0; state.landed = false; state.status = "Terrain generated";
+    logEvent("Terrain generated from seed " + state.seed + " at " + state.density + "% hazard density.");
+    render();
+  });
+  $("btnNextSeed").addEventListener("click", function(){
+    state.seed = state.seed >= 999999 ? 1 : state.seed + 1;
+    $("seedInput").value = state.seed;
+    $("btnGenerate").click();
+  });
+  $("btnScan").addEventListener("click", function(){
+    state.scanned = 0; state.status = "Scanning (sim)"; render();
+    var timer = setInterval(function(){
+      state.scanned = clamp(state.scanned + 8, 0, 64);
+      if (state.scanned >= 64){
+        clearInterval(timer); state.status = "Scan complete (sim)";
+        logEvent("Simulated lidar sweep complete: 64 / 64 cells.");
+      }
+      render();
+    }, 90);
+  });
+  $("btnSafest").addEventListener("click", function(){
+    selectTarget(safestIndex(state.grid), true);
+  });
+  $("btnStep").addEventListener("click", stepDescent);
+  $("btnAuto").addEventListener("click", function(){
+    if (state.landed || state.fuel <= 0){ stepDescent(); return; }
+    state.status = "Auto descent (sim)"; render();
+    var timer = setInterval(function(){
+      stepDescent();
+      if (state.landed || state.fuel <= 0 || state.altitude <= 0) clearInterval(timer);
+    }, 260);
+  });
+  $("btnHover").addEventListener("click", function(){
+    if (state.fuel <= 0){ logEvent("Cannot hover: no simulated fuel."); render(); return; }
+    state.step += 1; state.velocity = 0; state.fuel = clamp(state.fuel - 3, 0, 100);
+    state.status = "Holding (sim)";
+    logEvent("Hover hold at " + Math.round(state.altitude) + " m, fuel " + Math.round(state.fuel) + "%.");
+    render();
+  });
+  $("btnAbort").addEventListener("click", function(){
+    state.step += 1; state.altitude = state.startAltitude; state.landed = false; state.velocity = 0;
+    state.fuel = clamp(state.fuel - 8, 0, 100); state.status = "Aborted to safe altitude (sim)";
+    logEvent("Abort (simulated): back to " + state.altitude + " m, fuel " + Math.round(state.fuel) + "%.");
+    render();
+  });
+  $("btnRefuel").addEventListener("click", function(){
+    state.fuel = state.startFuel; state.status = "Refuelled (sim only)";
+    logEvent("Refuelled in simulation only to " + state.fuel + "%.");
+    render();
+  });
+  $("btnClearLog").addEventListener("click", function(){ state.log = []; renderLog(); });
+  $("btnLogSnapshot").addEventListener("click", function(){
+    logEvent("Snapshot: altitude " + Math.round(state.altitude) + " m, fuel " + Math.round(state.fuel) + "%, target " + (state.target >= 0 ? state.grid[state.target].name : "none") + ", status " + state.status + ".");
+    render();
+  });
+  $("btnExport").addEventListener("click", refreshExport);
+  $("btnCopy").addEventListener("click", function(){
+    if (!$("exportText").value) refreshExport();
+    var text = $("exportText").value;
+    function done(){ $("exportStatus").textContent = "Copied JSON to clipboard (local action)."; }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, function(){ $("exportText").select(); document.execCommand("copy"); done(); });
+    } else { $("exportText").select(); document.execCommand("copy"); done(); }
+  });
+  $("btnDownload").addEventListener("click", function(){
+    if (!$("exportText").value) refreshExport();
+    var blob = new Blob([$("exportText").value], {type:"application/json"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = "xgo-precision-landing-simulator-v1000.0.json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 500);
+    $("exportStatus").textContent = "Downloaded JSON locally. Nothing was uploaded.";
+  });
+  $("btnClearExport").addEventListener("click", function(){
+    $("exportText").value = ""; $("exportStatus").textContent = "Export cleared.";
+  });
+  startHero(); wireZoom("hero","heroZoomView","heroZoomInner"); wireZoom("grid","gridZoomView","gridZoomInner");
+  logEvent("Simulator ready. Seed 42 terrain generated; safest target pre-selected.");
+  render();
+}
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>
