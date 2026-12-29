@@ -1,7 +1,7 @@
 # Xgo Precision Landing Simulator
 
 **Version:** v1000.0  
-**Suggested price:** US$19  
+**Suggested price:** A$20/month  
 **Status:** Live: https://mrj101-dotcom.github.io/Xgo-Precision-Landing-Simulator/
 
 A phone-first, dark-terminal, offline simulation of vision/lidar-style hazard detection for precision landing. Generate an 8 × 8 terrain grid with hazards, run a simulated lidar sweep, pick a landing target, step through descent while watching fuel and altitude, read a safe / caution / unsafe verdict, reset, and export the run as JSON.
@@ -56,3 +56,12 @@ Ask first, pull-request only, and moelzy merges. See `CONTRIBUTING.md`.
 ## Style + picture guide
 - Big transparent 3D realistic icon (`icon.webp`, AI-generated illustration) behind the title writing, spacey 3D icon buttons, smaller clearer font.
 - Labelled SVG picture diagram in Guide/Help: Scan terrain → Pick target → Step descent → Touch down.
+
+## 👑 Subscribe — A$20/month (Stripe or PayPal, subscription only)
+
+- **Subscribe with Stripe — A$20/month:** live now — [subscribe safely on Stripe](https://buy.stripe.com/7sY14nbvdgUp8IebJM33W00) (pay only on Stripe checkout).
+- **Subscribe with PayPal — A$20/month:** checkout being set up by the owner (not live yet, no payment taken here).
+- Subscription only — no one-off purchase. Software package + app included; cancel any time with Stripe (or PayPal once live).
+- Pay only on Stripe or PayPal checkout — never by bank transfer, gift card or code. No card details are entered in this app.
+- PayPal subscription checkout is still being set up by the owner; the Stripe link above is the live checkout. Owner bank/tax setup stays inside Stripe/PayPal only — never in chat or this repo.
+

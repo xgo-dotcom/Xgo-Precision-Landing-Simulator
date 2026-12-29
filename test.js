@@ -31,12 +31,12 @@ check("title names project", html.includes("<title>Xgo Precision Landing Simulat
 check("h1 names project", html.includes("Xgo Precision Landing Simulator"));
 check("version in html", html.includes("v1000.0"));
 check("version var", html.includes('var VERSION = "1000.0"'));
-check("US$19 in html", html.includes("US$19 suggested"));
-check("US$19 in README", readme.includes("US$19"));
+check("A$20/month in html", html.includes("A$20/month suggested"));
+check("A$20/month in README", readme.includes("A$20/month"));
 check("version in README", readme.includes("v1000.0"));
 check("Joel Garland in html", html.includes("Joel Garland"));
-check("local preview in README", /local preview only/i.test(readme));
-check("not published in README", /not published/i.test(readme));
+check("live link in README", /mrj101-dotcom\.github\.io\/Xgo-Precision-Landing-Simulator/i.test(readme));
+check("live status in README", /live:/i.test(readme));
 
 // Licence / ownership / contribution rules
 check("LICENSE All Rights Reserved", license.includes("All Rights Reserved"));
@@ -66,15 +66,15 @@ check("README offline wording", /Offline \/ local only/i.test(readme));
 
 // Offline / no external resources
 check("no http://", !html.includes("http://"));
-check("no https://", !html.includes("https://"));
+check("no https:// except Stripe/PayPal subscription links", !html.replace(/href="https:\/\/(?:buy\.stripe\.com|checkout\.stripe\.com|www\.paypal\.com)\/[^"]+"/g, 'href=""').includes("https://"));
 check("no external script src", !/<script[^>]+src=/i.test(html));
-check("no stylesheet link", !/<link\b/i.test(html));
+check("no stylesheet link", !/<link(?![^>]*rel="(?:icon|apple-touch-icon)")[^>]+href=/i.test(html));
 check("no img tags", !/<img[^>]+src="https?:/i.test(html));
 check("no @import", !html.includes("@import"));
 check("no fetch(", !html.includes("fetch("));
 check("no XMLHttpRequest", !html.includes("XMLHttpRequest"));
 check("no WebSocket", !html.includes("WebSocket"));
-check("no anchor hrefs", !/<a\s[^>]*href=/i.test(html));
+check("anchor hrefs are Stripe/PayPal subscription links only", [...html.matchAll(/<a\s[^>]*href="([^"]*)"/gi)].every(m => /^https:\/\/(?:buy\.stripe\.com|checkout\.stripe\.com|www\.paypal\.com)\/[^\s"']+$/.test(m[1])) && !/<a\s[^>]*href='/i.test(html));
 check("no url( in css", !html.includes("url("));
 check("single inline script", (html.match(/<script>/g) || []).length === 1);
 check("single inline style", (html.match(/<style>/g) || []).length === 1);
